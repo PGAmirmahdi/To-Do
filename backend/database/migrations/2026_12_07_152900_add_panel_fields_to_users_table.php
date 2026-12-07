@@ -1,0 +1,28 @@
+<?php
+
+use Illuminate\Database\Migrations\Migration;
+use Illuminate\Database\Schema\Blueprint;
+use Illuminate\Support\Facades\Schema;
+
+return new class extends Migration
+{
+    public function up(): void
+    {
+        Schema::table('users', function (Blueprint $table): void {
+            $table->string('email')->nullable()->change();
+            $table->string('password')->nullable()->change();
+            $table->string('phone', 11)->nullable()->unique();
+            $table->string('google_subject', 64)->nullable()->unique();
+            $table->boolean('active')->default(true);
+        });
+    }
+
+    public function down(): void
+    {
+        Schema::table('users', function (Blueprint $table): void {
+            $table->dropUnique(['phone']);
+            $table->dropUnique(['google_subject']);
+            $table->dropColumn(['phone', 'google_subject', 'active']);
+        });
+    }
+};

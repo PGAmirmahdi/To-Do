@@ -1,0 +1,63 @@
+.panel {
+  display: none;
+}
+
+@media (min-width: 62em) {
+  .panel {
+    display: block;
+    flex: 0 0 48%;
+    position: relative;
+    isolation: isolate;
+    overflow: hidden;
+    border-bottom-left-radius: clamp(64px, 9vw, 140px);
+    background: #06132e;
+  }
+
+  .panel::before {
+    position: absolute;
+    inset: 0;
+    background: url('/img/auth/kanban-board.webp') center / cover no-repeat;
+    content: '';
+  }
+}
+
+@media (min-width: 62em) and (prefers-reduced-motion: no-preference) {
+  .panel::before {
+    animation: board-drift 8s ease-in-out infinite alternate;
+  }
+
+  .panel::after {
+    position: absolute;
+    inset: 14% 21%;
+    background: radial-gradient(ellipse, rgb(86 211 255 / 27%), transparent 68%);
+    mix-blend-mode: screen;
+    animation: board-reflection 7s ease-in-out infinite;
+    content: '';
+  }
+}
+
+@keyframes board-drift {
+  from {
+    transform: translateY(0.65%) scale(1.025);
+  }
+
+  to {
+    transform: translateY(-0.65%) scale(1.06);
+  }
+}
+
+@keyframes board-reflection {
+  0%, 12% {
+    opacity: 0;
+    transform: translate(-78%, 6%);
+  }
+
+  40% {
+    opacity: 0.9;
+  }
+
+  72%, 100% {
+    opacity: 0;
+    transform: translate(80%, -5%);
+  }
+}

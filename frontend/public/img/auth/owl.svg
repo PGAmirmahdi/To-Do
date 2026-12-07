@@ -1,0 +1,20 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128" role="img" aria-labelledby="logo-title">
+  <title id="logo-title">PG.BlackOwl</title>
+  <defs>
+    <mask id="pupils" maskUnits="userSpaceOnUse" x="30" y="46" width="68" height="27">
+      <rect x="30" y="46" width="68" height="27" fill="white"/>
+      <circle cx="46" cy="57" r="5.5"/>
+      <circle cx="82" cy="57" r="5.5"/>
+    </mask>
+  </defs>
+  <g id="owl-eyes" fill="#F2BA72" mask="url(#pupils)">
+    <path d="M32 46 58 59C56 69 47 74 39 69 32 65 29 56 32 46Z"/>
+    <path d="M96 46 70 59C72 69 81 74 89 69 96 65 99 56 96 46Z"/>
+  </g>
+  <path id="owl-beak" d="m57 77 7 5 7-5-7 24z" fill="#F2BA72"/>
+  <path id="owl-brow" d="m16 20 32 16c7 4 13 9 16 15 3-6 9-11 16-15l32-16-8 20c-2 5-6 9-12 12L73 65c-4 3-7 7-9 10-2-3-5-7-9-10L36 52c-6-3-10-7-12-12z" fill="#2AABEE"/>
+  <g id="owl-cheeks" fill="#2AABEE">
+    <path d="M27 51c-7 8-8 19-1 29 5 8 15 14 29 19L44 86c-8-4-13-10-15-16-2-5-2-9 1-15z"/>
+    <path d="M101 51c7 8 8 19 1 29-5 8-15 14-29 19l11-13c8-4 13-10 15-16 2-5 2-9-1-15z"/>
+  </g>
+</svg>

@@ -1,0 +1,458 @@
+.flow {
+  --login-accent: #1d72ad;
+  --login-surface: #fff;
+  --login-text: #17314c;
+  --login-muted: #52657e;
+  --login-line: #d7e3ed;
+  --auth-enter-x: 14px;
+  --auth-enter-y: 0px;
+}
+
+.flow :global(.resume-otp-cell) {
+  --otp-appear-order: calc(5 - var(--otp-index));
+}
+
+:global(.chakra-ui-dark) .flow {
+  --login-accent: #72ccff;
+  --login-surface: #182440;
+  --login-text: #f0f8ff;
+  --login-muted: #b6c8dc;
+  --login-line: #344a66;
+}
+
+.timeline {
+  margin-block-end: 1.4rem;
+  padding: 0 .35rem 1rem;
+  border-block-end: 1px solid var(--login-line);
+}
+
+.steps {
+  display: grid;
+  grid-auto-flow: column;
+  grid-auto-columns: minmax(0, 1fr);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  text-align: center;
+}
+
+.steps li {
+  position: relative;
+  display: grid;
+  align-content: start;
+  justify-items: center;
+  gap: .45rem;
+  color: var(--login-muted);
+  font-size: clamp(.66rem, 2.8vw, .76rem);
+  line-height: 1.45;
+  --enter-delay: calc(55ms + var(--step-index) * 40ms);
+  --enter-x: 14px;
+}
+
+.steps li:not(:last-child)::after {
+  content: '';
+  position: absolute;
+  inset-block-start: 1rem;
+  inset-inline-start: calc(50% + 1.16rem);
+  inline-size: max(0px, calc(100% - 2.32rem));
+  block-size: 2px;
+  border-radius: 2px;
+  background: var(--login-line);
+  transition: background-color 220ms ease;
+}
+
+.steps li[data-completed='true']::after {
+  background: color-mix(in srgb, var(--login-accent) 60%, var(--login-line));
+}
+
+.marker {
+  display: grid;
+  inline-size: 2.1rem;
+  block-size: 2.1rem;
+  place-items: center;
+  border: 1px solid var(--login-line);
+  border-radius: .7rem;
+  font-weight: 700;
+  transition: background-color 220ms ease, color 220ms ease, box-shadow 220ms ease;
+}
+
+.stepLabel { max-inline-size: 8ch; }
+.steps [aria-current='step'] { color: var(--login-text); font-weight: 750; }
+.steps [aria-current='step'] .marker {
+  border-color: transparent;
+  background: var(--login-accent);
+  color: var(--login-surface);
+  box-shadow: 0 4px 12px color-mix(in srgb, var(--login-accent) 28%, transparent);
+}
+
+.steps [data-completed='true'] .marker {
+  background: color-mix(in srgb, var(--login-accent) 13%, var(--login-surface));
+  color: var(--login-accent);
+  border-color: transparent;
+}
+
+.stepCheck {
+  position: relative;
+  display: grid;
+  place-items: center;
+  width: 100%;
+  height: 100%;
+}
+
+.stepCheck svg {
+  animation: check-jump 570ms cubic-bezier(.22, .72, .3, 1) both;
+}
+
+.stepCheck::before,
+.stepCheck::after {
+  position: absolute;
+  content: '';
+  opacity: 0;
+  pointer-events: none;
+}
+
+.stepCheck::before {
+  inset: -2px;
+  border: 1px solid var(--login-accent);
+  border-radius: .7rem;
+  box-shadow: 0 0 11px var(--login-accent);
+  animation: check-glow 650ms ease-out both;
+}
+
+.stepCheck::after {
+  inset-block-start: -6px;
+  inset-inline-end: -4px;
+  width: .8rem;
+  height: .8rem;
+  background: var(--login-accent);
+  clip-path: polygon(50% 0, 62% 38%, 100% 50%, 62% 62%, 50% 100%, 38% 62%, 0 50%, 38% 38%);
+  animation: check-spark 520ms ease-out 105ms both;
+}
+
+.heading:focus { outline: none; }
+
+.panel,
+.accountSummary,
+.phoneFields > :not(style) { --enter-delay: 75ms; }
+
+.backToMethods {
+  display: inline-flex;
+  align-items: center;
+  gap: .55rem;
+  min-block-size: 2.75rem;
+  padding-block: .3rem;
+  padding-inline: .4rem .85rem;
+  border: 1px solid color-mix(in srgb, var(--login-accent) 38%, var(--login-line));
+  border-radius: .75rem;
+  background-color: color-mix(in srgb, var(--login-accent) 8%, var(--login-surface));
+  color: var(--login-text);
+  box-shadow: 0 2px 6px color-mix(in srgb, var(--login-accent) 12%, transparent);
+  font-size: .9rem;
+  font-weight: 700;
+  transition: background-color 180ms ease, border-color 180ms ease, box-shadow 180ms ease, transform 180ms ease;
+}
+
+.backToMethodsIcon {
+  display: grid;
+  flex: none;
+  place-items: center;
+  inline-size: 1.8rem;
+  block-size: 1.8rem;
+  border-radius: .45rem;
+  background-color: color-mix(in srgb, var(--login-accent) 15%, var(--login-surface));
+  color: var(--login-accent);
+}
+
+.backToMethodsIcon svg { transition: transform 180ms ease; }
+.backToMethods:enabled { cursor: pointer; }
+.backToMethods:disabled { opacity: .55; }
+
+.backToMethods:enabled:is(:hover, :focus-visible) {
+  border-color: var(--login-accent);
+  background-color: color-mix(in srgb, var(--login-accent) 15%, var(--login-surface));
+  box-shadow: 0 4px 12px color-mix(in srgb, var(--login-accent) 22%, transparent);
+}
+
+.backToMethods:focus-visible { outline: 2px solid var(--login-accent); outline-offset: 3px; }
+.backToMethods:enabled:active { box-shadow: none; }
+
+@media (prefers-reduced-motion: no-preference) {
+  .backToMethods:enabled:hover { transform: translateY(-2px); }
+  .backToMethods:enabled:hover .backToMethodsIcon svg { transform: translateX(3px); }
+  .backToMethods:enabled:active { transform: translateY(0); }
+}
+
+.phoneFields > button { --enter-delay: 120ms; }
+
+.oauth {
+  display: grid;
+  gap: .85rem;
+}
+
+.oauthDivider {
+  display: flex;
+  align-items: center;
+  gap: .85rem;
+  color: var(--login-muted);
+  font-size: .875rem;
+}
+
+.oauthDivider::before,
+.oauthDivider::after {
+  content: '';
+  flex: 1;
+  border-block-start: 1px solid var(--login-line);
+}
+
+.oauth .oauthButton {
+  min-width: 0;
+  min-height: 2.9rem;
+  padding-inline: .55rem;
+  border-color: color-mix(in srgb, var(--login-accent) 26%, var(--login-line));
+  background-color: color-mix(in srgb, var(--login-accent) 4%, var(--login-surface));
+  color: var(--login-text);
+  font-size: clamp(.8rem, 3.5vw, .95rem);
+  transition: background-color 180ms ease, border-color 180ms ease, box-shadow 180ms ease, transform 180ms ease;
+}
+
+.oauth .oauthButton:enabled:not([aria-disabled='true']) {
+  cursor: pointer;
+}
+
+.oauth .oauthButton:enabled:not([aria-disabled='true']):is(:hover, :focus-visible) {
+  border-color: var(--login-accent);
+  background-color: color-mix(in srgb, var(--login-accent) 12%, var(--login-surface));
+  box-shadow: 0 4px 14px color-mix(in srgb, var(--login-accent) 22%, transparent);
+}
+
+.oauth .oauthButton:enabled:not([aria-disabled='true']):focus-visible {
+  outline: 2px solid var(--login-accent);
+  outline-offset: 3px;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .oauth .oauthButton:enabled:not([aria-disabled='true']):hover { transform: translateY(-2px); }
+  .oauth .oauthButton:enabled:not([aria-disabled='true']):active { transform: translateY(0); }
+}
+
+.oauthCallback {
+  max-inline-size: 34rem;
+  margin: 12dvh auto 0;
+  padding: 1.5rem;
+  direction: rtl;
+}
+
+.oauthCallback h1 { font-size: 1.4rem; margin-block: 0 1rem; }
+.oauthCallback nav { display: flex; gap: 1.25rem; margin-block-start: 1.25rem; }
+.oauthCallback a { text-decoration: underline; }
+
+.remember {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: .75rem;
+  padding: .65rem .8rem;
+  border: 1px solid var(--login-line);
+  border-radius: .7rem;
+  background: color-mix(in srgb, var(--login-accent) 4%, var(--login-surface));
+  color: var(--login-text);
+  text-align: start;
+  cursor: pointer;
+  transition: background-color 200ms ease, border-color 200ms ease;
+}
+.remember:is(:hover, [aria-checked='true']) {
+  border-color: color-mix(in srgb, var(--login-accent) 48%, var(--login-line));
+  background: color-mix(in srgb, var(--login-accent) 9%, var(--login-surface));
+}
+.remember:focus-visible { outline: 2px solid var(--login-accent); outline-offset: 3px; }
+.remember:disabled { opacity: .65; cursor: default; }
+.rememberCopy { display: grid; gap: .13rem; }
+.rememberCopy strong { font-size: .9rem; }
+.rememberCopy small { color: var(--login-muted); font-size: .76rem; }
+.rememberTrack {
+  position: relative;
+  display: block;
+  flex: none;
+  inline-size: 3.5rem;
+  block-size: 1.9rem;
+  border-radius: 2rem;
+  background: var(--login-line);
+  transition: background-color 220ms ease;
+}
+.remember[aria-checked='true'] .rememberTrack { background: var(--login-accent); }
+.rememberKnob {
+  position: absolute;
+  inset-block-start: .2rem;
+  inset-inline-start: .2rem;
+  display: grid;
+  place-items: center;
+  inline-size: 1.5rem;
+  block-size: 1.5rem;
+  border-radius: 50%;
+  background: var(--login-surface);
+  color: var(--login-accent);
+  box-shadow: 0 2px 6px rgb(15 39 59 / 20%);
+  transition: inset-inline-start 270ms cubic-bezier(.2, .8, .26, 1);
+}
+.remember[aria-checked='true'] .rememberKnob { inset-inline-start: 1.8rem; }
+.rememberKnob svg { grid-area: 1 / 1; transition: opacity 180ms ease, scale 180ms ease; }
+.rememberKnob svg:last-child, .remember[aria-checked='true'] .rememberKnob svg:first-child { opacity: 0; scale: .65; }
+.remember[aria-checked='true'] .rememberKnob svg:last-child { opacity: 1; scale: 1; }
+
+.sessionCheck {
+  display: grid;
+  justify-items: center;
+  gap: 1rem;
+  padding-block: .5rem 1.35rem;
+  color: var(--login-text);
+  text-align: center;
+  animation: enter-from-right 330ms cubic-bezier(.18, .72, .28, 1) both;
+}
+.sessionCheck h1 { margin: 0; font-size: clamp(1.45rem, 4vw, 1.8rem); font-weight: 750; }
+
+.method.editPhone {
+  --enter-delay: 125ms;
+  --login-accent: #805200;
+  --edit-yellow: #f0bc39;
+  border-color: color-mix(in srgb, var(--edit-yellow) 58%, var(--login-line));
+  background: color-mix(in srgb, var(--edit-yellow) 15%, var(--login-surface));
+  color: var(--login-accent);
+}
+
+:global(.chakra-ui-dark) .method.editPhone { --login-accent: #ffda7c; }
+
+.method.editPhone:is(:hover, :focus-visible):enabled {
+  border-color: var(--edit-yellow);
+  background: color-mix(in srgb, var(--edit-yellow) 23%, var(--login-surface));
+}
+
+.method.editPhone:disabled { opacity: .55; cursor: default; }
+
+.returnSite {
+  --enter-delay: 150ms;
+  display: inline-flex;
+  align-items: center;
+  gap: .7rem;
+  min-block-size: 3rem;
+  padding-block: .35rem;
+  padding-inline: .4rem .85rem;
+  border: 1px solid var(--login-line);
+  border-radius: 2rem;
+  background: linear-gradient(135deg, var(--login-surface), color-mix(in srgb, var(--login-accent) 8%, var(--login-surface)));
+  color: var(--login-text);
+  font-size: .88rem;
+  font-weight: 650;
+  text-decoration: none;
+  transition: color 200ms ease, border-color 200ms ease, box-shadow 200ms ease;
+}
+
+.returnIcon {
+  display: grid;
+  place-items: center;
+  inline-size: 2.15rem;
+  block-size: 2.15rem;
+  border-radius: 50%;
+  background: color-mix(in srgb, var(--login-accent) 13%, var(--login-surface));
+  color: var(--login-accent);
+  transition: background-color 200ms ease, color 200ms ease;
+}
+
+.returnArrow { color: var(--login-accent); transition: transform 230ms ease; }
+.returnSite:is(:hover, :focus-visible) {
+  border-color: var(--login-accent);
+  color: var(--login-accent);
+  box-shadow: 0 5px 16px color-mix(in srgb, var(--login-accent) 16%, transparent);
+  text-decoration: none;
+}
+.returnSite:is(:hover, :focus-visible) .returnIcon { background: var(--login-accent); color: var(--login-surface); }
+.returnSite:is(:hover, :focus-visible) .returnArrow { transform: translateX(-3px); }
+
+:is(.editPhone, .returnSite):focus-visible { outline: 2px solid var(--login-accent); outline-offset: 3px; }
+
+.methods {
+  display: grid;
+  gap: .65rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.methods li { --enter-delay: calc(100ms + var(--method-delay)); }
+
+.heading, .steps li, .panel, .accountSummary, .phoneFields > :not(style), .methods li, .editPhone, .returnSite {
+  animation: enter-from-right 330ms cubic-bezier(.18, .72, .28, 1) var(--enter-delay, 0ms) both;
+}
+
+.method {
+  display: flex;
+  align-items: center;
+  gap: .8rem;
+  width: 100%;
+  min-block-size: 4.2rem;
+  padding: .65rem .8rem;
+  border: 1px solid var(--login-line);
+  border-radius: .95rem;
+  background: var(--login-surface);
+  color: var(--login-text);
+  cursor: pointer;
+  text-align: start;
+  transition: background-color 180ms ease, border-color 180ms ease, box-shadow 180ms ease;
+}
+
+.method:hover, .method:focus-visible {
+  border-color: var(--login-accent);
+  background: color-mix(in srgb, var(--login-accent) 5%, var(--login-surface));
+  box-shadow: 0 4px 14px color-mix(in srgb, var(--login-accent) 14%, transparent);
+}
+
+.method:focus-visible { outline: 2px solid var(--login-accent); outline-offset: 3px; }
+
+.methodIcon {
+  display: grid;
+  place-items: center;
+  flex: 0 0 2.45rem;
+  block-size: 2.45rem;
+  border-radius: .65rem;
+  color: var(--login-accent);
+  background: color-mix(in srgb, var(--login-accent) 12%, var(--login-surface));
+}
+
+.methodCopy { flex: 1; min-inline-size: 0; }
+.methodCopy strong, .methodCopy small { display: block; }
+.methodCopy strong { font-size: .93rem; }
+.methodCopy small { margin-block-start: .15rem; color: var(--login-muted); font-size: .78rem; }
+.methodArrow { flex-shrink: 0; color: var(--login-accent); }
+
+@keyframes enter-from-right {
+  from { opacity: 0; transform: translateX(var(--enter-x, 20px)); }
+  to { opacity: 1; transform: translateX(0); }
+}
+
+@keyframes check-jump {
+  from { opacity: 0; transform: translateY(11px) scale(.5); }
+  42% { opacity: 1; transform: translateY(-9px) scale(1.35); }
+  72% { transform: translateY(2px) scale(.93); }
+  to { opacity: 1; transform: translateY(0) scale(1); }
+}
+
+@keyframes check-glow {
+  from { opacity: 0; transform: scale(.86); }
+  30% { opacity: .8; }
+  to { opacity: 0; transform: scale(1.36); }
+}
+
+@keyframes check-spark {
+  from { opacity: 0; transform: translateY(3px) scale(.25); }
+  32% { opacity: .9; transform: translateY(-2px) scale(1.12); }
+  to { opacity: 0; transform: translateY(-8px) scale(.5); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .heading, .steps li, .panel, .accountSummary, .phoneFields > :not(style), .methods li,
+  .editPhone, .returnSite, .stepCheck svg, .stepCheck::before, .stepCheck::after { animation: none; }
+  .marker, .method, .steps li::after, .returnSite, .returnIcon, .returnArrow, .oauth .oauthButton { transition: none; }
+  .backToMethods, .backToMethodsIcon svg { transition: none; }
+  .returnSite:is(:hover, :focus-visible) .returnArrow { transform: none; }
+  .remember, .rememberTrack, .rememberKnob, .rememberKnob svg { transition: none; }
+  .sessionCheck { animation: none; }
+}
