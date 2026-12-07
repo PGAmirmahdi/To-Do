@@ -4,6 +4,7 @@ namespace App\Http\Controllers\Api\V1;
 
 use App\Http\Controllers\Controller;
 use App\Http\Requests\Board\CardRequest;
+use App\Http\Requests\Board\DecisionNoteRequest;
 use App\Http\Requests\Board\DecisionRequest;
 use App\Http\Requests\Board\ReorderCardsRequest;
 use App\Services\TaskBoardService;
@@ -62,6 +63,11 @@ class TaskCardController extends Controller
         $this->tasks->readNote($request->user(), $cardId, $noteId);
 
         return response()->noContent();
+    }
+
+    public function updateNote(DecisionNoteRequest $request, int $cardId): JsonResponse
+    {
+        return response()->json(['data' => $this->tasks->updateDecisionNote($request->user(), $cardId, $request->validated('note'))], 200);
     }
 
     public function reorder(ReorderCardsRequest $request): JsonResponse

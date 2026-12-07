@@ -5,6 +5,7 @@ use App\Http\Controllers\Api\V1\DashboardController;
 use App\Http\Controllers\Api\V1\GoogleOAuthController;
 use App\Http\Controllers\Api\V1\NotificationController;
 use App\Http\Controllers\Api\V1\PermissionController;
+use App\Http\Controllers\Api\V1\ProfileController;
 use App\Http\Controllers\Api\V1\PushDeviceController;
 use App\Http\Controllers\Api\V1\RoleController;
 use App\Http\Controllers\Api\V1\TaskAttachmentController;
@@ -35,6 +36,7 @@ Route::prefix('auth')->group(function (): void {
 
 Route::middleware(['auth:sanctum', RequireActiveAccount::class])->group(function (): void {
     Route::get('auth/account', [AuthController::class, 'account']);
+    Route::patch('auth/profile', [ProfileController::class, 'update']);
     Route::post('auth/google/link', [GoogleOAuthController::class, 'link'])->middleware('throttle:10,1,google-link');
     Route::post('push-devices', [PushDeviceController::class, 'store'])->middleware('throttle:10,1,push-register');
 
@@ -76,6 +78,7 @@ Route::middleware(['auth:sanctum', RequireActiveAccount::class])->group(function
                     Route::post('cards/{cardId}/archive', 'archive')->whereNumber('cardId');
                     Route::post('cards/{cardId}/restore', 'restore')->whereNumber('cardId');
                     Route::post('cards/{cardId}/decision', 'decide')->whereNumber('cardId');
+                    Route::patch('cards/{cardId}/decision-note', 'updateNote')->whereNumber('cardId');
                     Route::post('cards/{cardId}/reopen', 'reopen')->whereNumber('cardId');
                 });
                 Route::post('cards/{cardId}/attachments', [TaskAttachmentController::class, 'store'])->whereNumber('cardId');

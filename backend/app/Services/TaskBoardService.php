@@ -218,14 +218,12 @@ class TaskBoardService
                 }
                 $card->decisions()->delete();
                 $card->fill(['decided_at' => null, 'decided_by' => null, 'decision_type' => null]);
+                $card->decision_note = null;
             } else {
                 abort_unless($previous === 'pending', 409, 'برای ثبت تصمیم جدید، ابتدا کارت را بازگشایی کنید.');
                 $card->decisions()->updateOrCreate(['user_id' => $actor->id], ['decision' => $status]);
                 $card->fill(['decided_at' => now(), 'decided_by' => $actor->id, 'decision_type' => $status]);
-                $card->decision_note = filled($note) ? [
-                    'id' => (string) Str::uuid(), 'text' => $note, 'decision' => $status,
-                    'author_name' => $actor->name, 'reader_ids' => [],
-                ] : null;
+                $card->decision_note = filled($note) ? $this->decisionNote($actor, $status, $note) : null;
             }
             $card->status = $status;
             $card->save();
@@ -233,6 +231,22 @@ class TaskBoardService
             $this->activity->record($board->id, $actor, $status === 'pending' ? 'card.reopened' : 'card.decided', $card, [
                 'previous_status' => $previous, 'status' => $status,
             ]);
+
+            return $this->cardData($card, $actor);
+        });
+    }
+
+    public function updateDecisionNote(User $actor, int $cardId, string $text): array
+    {
+        return $this->write(function (AdminTaskBoard $board) use ($actor, $cardId, $text): array {
+            $card = $this->card($board, $cardId);
+            abort_unless($this->policy->editDecisionNote($actor, $card), 403, 'فقط ثبت‌کننده نتیجه می‌تواند یادداشت آن را ویرایش کند.');
+
+            if (($card->decision_note['text'] ?? null) !== $text) {
+                $card->decision_note = $this->decisionNote($actor, $card->status, $text);
+                $card->save();
+                $this->activity->record($board->id, $actor, 'card.decision-note.updated', $card);
+            }
 
             return $this->cardData($card, $actor);
         });
@@ -371,6 +385,14 @@ class TaskBoardService
     private function cardData(AdminTaskCard $card, User $actor): array
     {
         return $this->presenter->card($card->load(['box.members', ...self::CARD_RELATIONS]), $actor);
+    }
+
+    private function decisionNote(User $actor, string $status, string $text): array
+    {
+        return [
+            'id' => (string) Str::uuid(), 'text' => $text, 'decision' => $status,
+            'author_name' => $actor->name, 'reader_ids' => [$actor->id],
+        ];
     }
 
     private function authorizeCardEdit(User $actor, AdminTaskCard $card): void

@@ -77,6 +77,7 @@ class AuthService
     {
         return [
             'id' => $user->id, 'name' => $user->name, 'email' => $user->email, 'phone' => $user->phone,
+            'avatar_index' => $user->avatar_index,
             'roles' => $user->getRoleNames()->values(),
             'permissions' => $user->getAllPermissions()->pluck('name')->values(),
             'google_linked' => $user->google_subject !== null,

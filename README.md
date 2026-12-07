@@ -64,9 +64,11 @@
 
 در حال حاضر این مخزن عمومی مستندات و تصاویر TD را دارد. دستورهای زیر برای اجرا از ریشهٔ یک نسخهٔ کامل از سورس پروژه‌اند که پوشه‌های `frontend/` و `backend/` را در اختیار دارد.
 
-**پیش‌نیازها** شامل Node.js 20.9 یا بالاتر، npm، PHP 8.4.1 یا بالاتر برای وابستگی‌های قفل‌شده، Composer 2 و افزونهٔ `pdo_sqlite` برای راه‌اندازی پیش‌فرض است.
+**پیش‌نیازها** شامل Node.js 20.9 یا بالاتر، npm، PHP 8.4.1 یا بالاتر برای وابستگی‌های قفل‌شده، Composer 2، MySQL و افزونهٔ PHP `pdo_mysql` است.
 
 ### ۱. راه‌اندازی API و ساخت مدیر
+
+ابتدا در MySQL یک دیتابیس و کاربر مخصوص پنل بسازید. پس از ساخت `backend/.env`، مقادیر `DB_HOST`، `DB_PORT`، `DB_DATABASE`، `DB_USERNAME` و `DB_PASSWORD` را با اتصال MySQL خود هماهنگ کنید.
 
 <div dir="ltr">
 
@@ -77,7 +79,7 @@ if [ ! -f .env ]; then
   cp .env.example .env
   php artisan key:generate
 fi
-touch database/database.sqlite
+# Fill in the MySQL credentials in .env before continuing.
 php artisan migrate --seed
 php artisan panel:admin admin@example.com --name="مدیر پنل"
 php artisan serve --host=127.0.0.1 --port=8000
@@ -86,6 +88,8 @@ php artisan serve --host=127.0.0.1 --port=8000
 </div>
 
 فرمان `panel:admin` رمز عبور را در ترمینال می‌پرسد. برای ورود با شمارهٔ همراه، می‌توانید هنگام ساخت مدیر شماره را با `--phone` اضافه کنید.
+
+برای ساخت حساب‌های آزمایشی، دو رمز جداگانه با حداقل ۱۲ نویسه در متغیرهای محیطی `TD_TEAM_OWNER_PASSWORD` و `TD_TEAM_DEMO_PASSWORD` تنظیم کنید و از پوشهٔ بک‌اند `php artisan db:seed --class=TeamDemoSeeder` را اجرا کنید. سیدر فقط در محیط توسعه یا تست اجرا می‌شود. حساب مدیر اصلی `admin@td.test` است. نمونه‌های تیم شامل `cto@td.test`، `frontend@td.test`، `backend@td.test`، `qa@td.test` و `viewer@td.test` هستند. ورود با گزینهٔ ایمیل و رمز انجام می‌شود.
 
 ### ۲. اجرای فرانت‌اند
 

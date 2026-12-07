@@ -34,6 +34,11 @@ class TaskBoardPolicy
             && ($this->editCard($actor, $card) || $this->decide($actor, $card) || $this->isBoxMember($actor, $card->box));
     }
 
+    public function editDecisionNote(User $actor, AdminTaskCard $card): bool
+    {
+        return $card->status !== 'pending' && $card->decided_by === $actor->id && $this->decide($actor, $card);
+    }
+
     public function isBoxMember(User $actor, AdminTaskBox $box): bool
     {
         return $box->members->contains('id', $actor->id);

@@ -17,7 +17,7 @@ class TaskWorkflowTest extends TestCase
     {
         $this->seed(AccessSeeder::class);
         $owner = User::factory()->create()->assignRole('manager');
-        $assignee = User::factory()->create()->assignRole('member');
+        $assignee = User::factory()->create(['avatar_index' => 7])->assignRole('member');
         $second = User::factory()->create()->assignRole('member');
         $viewer = User::factory()->create()->assignRole('viewer');
         $this->getJson('/api/v1/task-board')->assertUnauthorized();
@@ -46,8 +46,12 @@ class TaskWorkflowTest extends TestCase
         $this->assertNotNull($viewer->notifications()->where('data->type', 'admin_task_status_changed')->first());
         $this->getJson('/api/v1/task-board?status=done&search=Report')->assertOk()->assertJsonPath('data.summary.done', 1);
         $this->getJson('/api/v1/task-board?search='.$card)->assertOk()->assertJsonPath('data.summary.cards', 1);
-        $this->getJson('/api/v1/dashboard')->assertOk()->assertJsonPath('summary.done', 1)
-            ->assertJsonPath('timeline.0.event', 'card.decided');
+        $this->actingAs($viewer)->getJson('/api/v1/dashboard')->assertOk()->assertJsonPath('summary.done', 1)
+            ->assertJsonPath('timeline.0.event', 'card.decided')
+            ->assertJsonPath('timeline.0.status', 'done')
+            ->assertJsonPath('timeline.0.actor', $assignee->name)
+            ->assertJsonPath('timeline.0.actor_avatar_index', 7);
+        $this->actingAs($assignee);
         $this->postJson($path.'/reopen')->assertOk()->assertJsonPath('data.status', 'pending');
         $this->postJson('/api/v1/task-board/cards/reorder', ['cards' => [['id' => $card, 'box_id' => $secondBox, 'sort_order' => 1]]])
             ->assertForbidden();
@@ -80,5 +84,36 @@ class TaskWorkflowTest extends TestCase
         $this->actingAs(User::factory()->create())->getJson($uploaded['url'])->assertForbidden();
         $this->actingAs($owner)->deleteJson($uploaded['url'])->assertNoContent();
         $this->getJson($uploaded['url'])->assertNotFound();
+    }
+
+    public function test_only_the_decision_author_can_add_a_note_after_recording_the_result(): void
+    {
+        $this->seed(AccessSeeder::class);
+        $author = User::factory()->create()->assignRole('manager');
+        $colleague = User::factory()->create()->assignRole('member');
+        $this->actingAs($author);
+        $box = $this->postJson('/api/v1/task-board/boxes', [
+            'title' => 'Review', 'user_ids' => [$author->id, $colleague->id],
+        ])->assertCreated()->json('data.id');
+        $card = $this->postJson("/api/v1/task-board/boxes/{$box}/cards", [
+            'title' => 'Review notes', 'assignee_ids' => [$author->id, $colleague->id],
+        ])->assertCreated()->json('data.id');
+        $path = '/api/v1/task-board/cards/'.$card;
+
+        $this->patchJson($path.'/decision-note', ['note' => 'Before result'])->assertForbidden();
+        $this->postJson($path.'/decision', ['decision' => 'done'])->assertOk()
+            ->assertJsonPath('data.can_edit_decision_note', true);
+        $this->actingAs($colleague)->patchJson($path.'/decision-note', ['note' => 'Another author'])->assertForbidden();
+        $this->actingAs($author)->patchJson($path.'/decision-note', ['note' => ''])->assertUnprocessable()
+            ->assertJsonValidationErrors('note');
+        $this->patchJson($path.'/decision-note', ['note' => 'Verified after completion'])->assertOk()
+            ->assertJsonPath('data.status', 'done')
+            ->assertJsonPath('data.decision_note.text', 'Verified after completion');
+        $this->actingAs($colleague)->getJson($path)->assertOk()
+            ->assertJsonPath('data.decision_note.text', 'Verified after completion')
+            ->assertJsonPath('data.decision_note.is_read', false);
+        $this->actingAs($author)->postJson($path.'/reopen')->assertOk()
+            ->assertJsonPath('data.decision_note', null)
+            ->assertJsonPath('data.can_edit_decision_note', false);
     }
 }

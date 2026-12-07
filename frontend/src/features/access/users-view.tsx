@@ -6,6 +6,7 @@ import { Alert, Autocomplete, Box, Button, Card, CircularProgress, FormControlLa
 import PersonAddAltRounded from '@mui/icons-material/PersonAddAltRounded';
 
 import { Label } from 'src/components/label';
+import { UserAvatar } from 'src/components/user-avatar';
 import { useAccount } from 'src/layouts/dashboard/account-context';
 import { roleNames } from 'src/lib/account';
 import { api } from 'src/lib/api';
@@ -51,7 +52,10 @@ function UsersTable({ actor }: { actor: number }) {
         <TableBody>
           {data?.data.length === 0 && <TableRow><TableCell colSpan={6} align="center">کاربری پیدا نشد.</TableCell></TableRow>}
           {data?.data.map((user) => <TableRow key={user.id} hover>
-            <TableCell align="right"><Typography variant="subtitle2">{user.name}</Typography></TableCell>
+            <TableCell align="right"><Stack direction="row" sx={{ alignItems: 'center', gap: 1, whiteSpace: 'nowrap' }}>
+              <UserAvatar name={user.name} avatar_index={user.avatar_index} size={28} />
+              <Typography variant="subtitle2">{user.name}</Typography>
+            </Stack></TableCell>
             <TableCell align="right"><bdi>{user.email ?? '—'}</bdi></TableCell>
             <TableCell align="right"><bdi>{user.phone ?? '—'}</bdi></TableCell>
             <TableCell align="right"><Stack direction="row" sx={{ gap: 0.5, flexWrap: 'wrap' }}>

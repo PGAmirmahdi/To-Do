@@ -1,0 +1,82 @@
+.effect {
+  --result: #12804b;
+  --shine: #9af4c5;
+  position: absolute;
+  z-index: 4;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  overflow: hidden;
+  border-radius: inherit;
+  pointer-events: none;
+  animation: vanish 1.8s ease-out both;
+}
+
+.effect[data-decision-effect='canceled'] {
+  --result: #b42640;
+  --shine: #ffc0c9;
+}
+
+.effect::before,
+.effect::after {
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  content: '';
+}
+
+.effect::before {
+  border: 2px solid var(--result);
+  background: color-mix(in srgb, var(--shine) 17%, transparent);
+  box-shadow: inset 0 0 30px color-mix(in srgb, var(--result) 42%, transparent);
+}
+
+.effect::after {
+  inset: 2px;
+  padding: 3px;
+  border-radius: inherit;
+  background: linear-gradient(115deg, transparent 26%, var(--shine) 47%, white 50%, var(--shine) 53%, transparent 74%);
+  background-size: 275% 100%;
+  mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
+  mask-composite: exclude;
+  animation: circuit 1.05s ease-out both;
+}
+
+.stamp {
+  z-index: 1;
+  display: grid;
+  width: clamp(3rem, 26%, 7rem);
+  aspect-ratio: 1;
+  place-items: center;
+  border: 2px solid color-mix(in srgb, var(--result) 32%, white);
+  border-radius: 50%;
+  background: color-mix(in srgb, var(--shine) 46%, white);
+  color: var(--result);
+  box-shadow: 0 0 25px color-mix(in srgb, var(--result) 25%, transparent);
+  animation: stamp 410ms cubic-bezier(.15,.7,.25,1.3) both;
+}
+
+.stamp svg {
+  width: 68%;
+  height: 68%;
+}
+
+@keyframes vanish {
+  0%, 62% { opacity: 1; }
+  100% { opacity: 0; }
+}
+
+@keyframes stamp {
+  from { transform: scale(.35) rotate(-17deg); }
+  to { transform: scale(1) rotate(0); }
+}
+
+@keyframes circuit {
+  from { background-position: 100% 50%; }
+  to { background-position: 0% 50%; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .effect { animation: vanish 850ms steps(1, end) both; }
+  .effect::after, .stamp { animation: none; }
+}

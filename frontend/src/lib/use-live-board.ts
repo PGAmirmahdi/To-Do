@@ -1,38 +1,35 @@
 'use client';
 
-import { useEffect } from 'react';
-import { post } from './api';
+import { useEffect, useState } from 'react';
+import { usePanelPresence } from './panel-realtime';
+import type { Status } from 'src/features/board/types';
 
-const key = process.env.NEXT_PUBLIC_REVERB_APP_KEY;
-export const hasLiveBoard = !!key;
+export type BoardChange = {
+  board_id: number;
+  type: string;
+  actor_id: number;
+  card_id: number | null;
+  status: Status | null;
+  occurred_at: string;
+};
 
-export function useLiveBoard(boardId: number | undefined, refresh: () => void) {
+export function useLiveBoard(boardId: number | undefined, refresh: () => void, onChange: (event: BoardChange) => void) {
+  const presence = usePanelPresence(boardId ? 'admin.task-board.' + boardId : undefined);
+  const [lastChange, setLastChange] = useState<BoardChange>();
+  const { channel, ready } = presence;
+
   useEffect(() => {
-    if (!key || !boardId) return;
-    const channel = 'admin.task-board.' + boardId;
-    let disconnected = false;
-    let cleanup: (() => void) | undefined;
+    if (!channel || !ready) return;
+    function updated(event: BoardChange) {
+      if (event.board_id !== boardId) return;
+      setLastChange(event);
+      onChange(event);
+      refresh();
+    }
+    channel.bind('task-board.updated', updated);
+    refresh();
+    return () => { channel.unbind('task-board.updated', updated); };
+  }, [boardId, channel, onChange, ready, refresh]);
 
-    void Promise.all([import('laravel-echo'), import('pusher-js')]).then(([{ default: Echo }, { default: Pusher }]) => {
-      if (disconnected) return;
-      const secure = process.env.NEXT_PUBLIC_REVERB_SCHEME === 'https';
-      const port = Number(process.env.NEXT_PUBLIC_REVERB_PORT || (secure ? 443 : 8080));
-      const connection = new Echo({
-        broadcaster: 'reverb', Pusher, key,
-        wsHost: process.env.NEXT_PUBLIC_REVERB_HOST || location.hostname,
-        wsPort: port, wssPort: port, forceTLS: secure, enabledTransports: ['ws', 'wss'],
-        channelAuthorization: {
-          endpoint: '/api/v1/broadcasting/auth',
-          customHandler: ({ socketId, channelName }, callback) => {
-            post<{ auth: string; channel_data?: string }>('broadcasting/auth', { socket_id: socketId, channel_name: channelName })
-              .then((auth) => callback(null, auth)).catch((error: Error) => callback(error, null));
-          },
-        },
-      });
-      connection.join(channel).listen('.task-board.updated', refresh);
-      cleanup = () => { connection.leave(channel); connection.disconnect(); };
-    }).catch(() => { /* Polling still refreshes the board. */ });
-
-    return () => { disconnected = true; cleanup?.(); };
-  }, [boardId, refresh]);
+  return { ...presence, change: lastChange?.board_id === boardId ? lastChange : undefined };
 }

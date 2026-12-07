@@ -4,25 +4,38 @@ import { useEffect, useState, type ReactNode } from 'react';
 import Link from 'next/link';
 import { usePathname, useRouter } from 'next/navigation';
 import MenuRounded from '@mui/icons-material/MenuRounded';
+import MenuOpenRounded from '@mui/icons-material/MenuOpenRounded';
 import NotificationsNoneRounded from '@mui/icons-material/NotificationsNoneRounded';
 import LogoutRounded from '@mui/icons-material/LogoutRounded';
+import ManageAccountsOutlined from '@mui/icons-material/ManageAccountsOutlined';
 import { FcGoogle } from 'react-icons/fc';
-import { Alert, Avatar, Badge, Box, Button, Drawer, IconButton, Menu, MenuItem, Stack, Typography } from '@mui/material';
+import { Alert, Badge, Box, Button, Drawer, IconButton, Menu, MenuItem, Stack, Tooltip, Typography, useMediaQuery } from '@mui/material';
+import { useTheme } from '@mui/material/styles';
 
 import { BrandMark } from 'src/components/logo';
+import { OnlinePeople } from 'src/components/online-people';
+import { UserAvatar } from 'src/components/user-avatar';
+import { TaskAlertProvider } from 'src/features/notifications/task-alert-provider';
+import { EditProfileDialog } from 'src/features/profile/edit-profile-dialog';
 import { roleNames, type Account } from 'src/lib/account';
 import { api, ApiError, post } from 'src/lib/api';
 import { errorMessage } from 'src/lib/format';
+import { PanelRealtimeProvider, usePanelPresence } from 'src/lib/panel-realtime';
 import { enablePush, pushConfigured } from 'src/lib/push';
 import { useResource } from 'src/lib/use-resource';
 import { AccountContext } from './account-context';
 import { PanelNav } from './nav';
 
-function PanelHeader({ account, onMenu }: { account: Account; onMenu: () => void }) {
+function PanelHeader({ account, onMenu, menuOpen, desktop, onAccountChange }: {
+  account: Account; onMenu: () => void; menuOpen: boolean; desktop: boolean; onAccountChange: (updated: Account) => void;
+}) {
   const router = useRouter();
   const path = usePathname();
   const { data, refresh } = useResource<{ count: number }>('notifications/unread-count', 15_000);
+  const online = usePanelPresence('panel.online');
+  const menuLabel = menuOpen ? 'بستن سایدبار' : 'باز کردن سایدبار';
   const [anchor, setAnchor] = useState<HTMLElement | null>(null);
+  const [editing, setEditing] = useState(false);
   const [message, setMessage] = useState('');
   const [failure, setFailure] = useState(false);
   useEffect(() => { refresh(); }, [path, refresh]);
@@ -45,22 +58,32 @@ function PanelHeader({ account, onMenu }: { account: Account; onMenu: () => void
       borderBottom: 1, borderColor: 'divider', alignItems: 'center', justifyContent: 'space-between',
     }}>
       <Stack direction="row" spacing={1} sx={{ alignItems: 'center' }}>
-        <IconButton aria-label="باز کردن منو" onClick={onMenu} sx={{ display: { lg: 'none' } }}><MenuRounded /></IconButton>
-        <Typography variant="subtitle2" color="text.secondary">فضای کاری تیم</Typography>
+        <Tooltip title={menuLabel}>
+          <IconButton aria-label={menuLabel} aria-expanded={menuOpen} aria-controls={desktop ? 'panel-sidebar' : 'panel-mobile-sidebar'} onClick={onMenu}>
+            {menuOpen ? <MenuOpenRounded /> : <MenuRounded />}
+          </IconButton>
+        </Tooltip>
+        <Typography variant="subtitle2" color="text.secondary" sx={{ display: { xs: 'none', sm: 'block' } }}>فضای کاری تیم</Typography>
       </Stack>
       <Stack direction="row" spacing={1} sx={{ alignItems: 'center' }}>
+        <OnlinePeople ready={online.ready} people={online.members.map((person) => person.id === account.id
+          ? { ...person, name: account.name, avatar_index: account.avatar_index }
+          : person)} compact />
         <IconButton component={Link} href="/notifications" aria-label="اعلان‌ها">
           <Badge badgeContent={data?.count ?? 0} color="error"><NotificationsNoneRounded /></Badge>
         </IconButton>
         <IconButton onClick={(event) => setAnchor(event.currentTarget)} aria-label="منوی حساب"
           aria-haspopup="menu" aria-expanded={!!anchor}>
-          <Avatar sx={{ width: 34, height: 34, bgcolor: 'primary.lighter', color: 'primary.dark', fontSize: 16 }}>{account.name[0]}</Avatar>
+          <UserAvatar name={account.name} avatar_index={account.avatar_index} />
         </IconButton>
         <Menu anchorEl={anchor} open={!!anchor} onClose={() => setAnchor(null)}>
           <Box sx={{ px: 2, py: 1, minWidth: 215 }}>
             <Typography variant="subtitle2">{account.name}</Typography>
             <Typography variant="caption" color="text.secondary">{account.roles.map((role) => roleNames[role] ?? role).join('، ')}</Typography>
           </Box>
+          <MenuItem onClick={() => { setAnchor(null); setEditing(true); }}>
+            <ManageAccountsOutlined fontSize="small" sx={{ marginInlineEnd: 1 }} />ویرایش پروفایل
+          </MenuItem>
           {!account.google_linked && <MenuItem onClick={() => void run(async () => {
             const result = await post<{ url: string }>('auth/google/link');
             window.location.assign(result.url);
@@ -75,16 +98,26 @@ function PanelHeader({ account, onMenu }: { account: Account; onMenu: () => void
         </Menu>
       </Stack>
     </Stack>
+    {editing && <EditProfileDialog account={account} onClose={() => setEditing(false)} onSave={(updated) => {
+      onAccountChange(updated);
+      setEditing(false);
+      setFailure(false);
+      setMessage('پروفایل ذخیره شد.');
+    }} />}
     {message && <Alert severity={failure ? 'error' : 'success'} onClose={() => setMessage('')} sx={{ m: 2 }}>{message}</Alert>}
   </>;
 }
 
 export function DashboardLayout({ children }: { children: ReactNode }) {
   const router = useRouter();
+  const theme = useTheme();
+  const desktop = useMediaQuery(theme.breakpoints.up('lg'));
+  const reducedMotion = useMediaQuery('(prefers-reduced-motion: reduce)');
   const [account, setAccount] = useState<Account>();
   const [error, setError] = useState('');
   const [retry, setRetry] = useState(0);
-  const [menu, setMenu] = useState(false);
+  const [mobileMenu, setMobileMenu] = useState(false);
+  const [sidebar, setSidebar] = useState(true);
 
   useEffect(() => {
     const controller = new AbortController();
@@ -98,22 +131,36 @@ export function DashboardLayout({ children }: { children: ReactNode }) {
 
   if (!account) return <Stack sx={{ minHeight: '100dvh', alignItems: 'center', justifyContent: 'center', gap: 2 }}>
     {error ? <><Alert severity="error">{error}</Alert><Button onClick={() => { setError(''); setRetry(retry + 1); }}>تلاش دوباره</Button></>
-      : <Box role="status" aria-label="در حال بررسی حساب"><BrandMark size={112} animated /></Box>}
+      : <Box role="status" aria-label="در حال بررسی حساب"><BrandMark size={112} loading /></Box>}
   </Stack>;
 
   return <AccountContext.Provider value={account}>
-    <Box sx={{ minHeight: '100dvh', bgcolor: 'background.default', display: 'grid', gridTemplateColumns: { lg: '248px minmax(0,1fr)' } }}>
-      <Box component="aside" sx={{ display: { xs: 'none', lg: 'block' }, position: 'sticky', top: 0, height: '100dvh',
-        overflowY: 'auto', borderInlineEnd: 1, borderColor: 'divider', bgcolor: 'background.paper' }}>
-        <PanelNav />
-      </Box>
-      <Drawer anchor="right" open={menu} onClose={() => setMenu(false)} slotProps={{ paper: { sx: { width: 248 } } }}>
-        <PanelNav onNavigate={() => setMenu(false)} />
-      </Drawer>
-      <Box sx={{ minWidth: 0 }}>
-        <PanelHeader account={account} onMenu={() => setMenu(true)} />
-        <Box component="main" sx={{ p: { xs: 2, sm: 3, xl: 4 }, pb: 6, width: 1, maxWidth: 1680, mx: 'auto' }}>{children}</Box>
-      </Box>
-    </Box>
+    <PanelRealtimeProvider key={account.id}>
+      <TaskAlertProvider>
+        <Box sx={{
+          minHeight: '100dvh', bgcolor: 'background.default', display: 'grid',
+          gridTemplateColumns: { xs: 'minmax(0,1fr)', lg: sidebar ? '248px minmax(0,1fr)' : '0px minmax(0,1fr)' },
+          transition: theme.transitions.create('grid-template-columns', { duration: 260 }),
+          '@media (prefers-reduced-motion: reduce)': { transition: 'none' },
+        }}>
+          <Box component="aside" id="panel-sidebar" inert={!sidebar} aria-hidden={!sidebar} sx={{
+            display: { xs: 'none', lg: 'block' }, position: 'sticky', top: 0, height: '100dvh', minWidth: 0,
+            overflow: 'hidden', bgcolor: 'background.paper',
+          }}>
+            <Box sx={{ width: 248, height: 1, overflowY: 'auto', borderInlineEnd: 1, borderColor: 'divider' }}><PanelNav /></Box>
+          </Box>
+          <Drawer anchor="right" open={!desktop && mobileMenu} onClose={() => setMobileMenu(false)} keepMounted
+            transitionDuration={reducedMotion ? 0 : undefined}
+            slotProps={{ paper: { id: 'panel-mobile-sidebar', sx: { width: 248 } } }}>
+            <PanelNav onNavigate={() => setMobileMenu(false)} onClose={() => setMobileMenu(false)} />
+          </Drawer>
+          <Box sx={{ minWidth: 0 }}>
+            <PanelHeader account={account} desktop={desktop} menuOpen={desktop ? sidebar : mobileMenu}
+              onMenu={() => desktop ? setSidebar((open) => !open) : setMobileMenu((open) => !open)} onAccountChange={setAccount} />
+            <Box component="main" sx={{ p: { xs: 2, sm: 3, xl: 4 }, pb: 6, width: 1, maxWidth: 1680, mx: 'auto' }}>{children}</Box>
+          </Box>
+        </Box>
+      </TaskAlertProvider>
+    </PanelRealtimeProvider>
   </AccountContext.Provider>;
 }

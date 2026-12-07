@@ -1,5 +1,6 @@
 import { useDeferredValue, useState } from 'react';
-import { Autocomplete, TextField } from '@mui/material';
+import { Autocomplete, Stack, TextField } from '@mui/material';
+import { UserAvatar } from 'src/components/user-avatar';
 import { useResource } from 'src/lib/use-resource';
 import type { Person } from './types';
 
@@ -19,6 +20,11 @@ function Picker({ label, selected, onChange, options, onSearch, size }: {
   return <Autocomplete multiple fullWidth size={size} options={options} value={selected} onChange={(_, people) => onChange(people)}
     onInputChange={(_, value, reason) => { if (reason === 'input' || reason === 'clear') onSearch?.(value); }}
     getOptionLabel={(option) => option.name} isOptionEqualToValue={(left, right) => left.id === right.id}
+    renderOption={({ key, ...props }, person) => <li key={key} {...props}>
+      <Stack direction="row" sx={{ alignItems: 'center', gap: 1 }}>
+        <UserAvatar name={person.name} avatar_index={person.avatar_index} size={24} />{person.name}
+      </Stack>
+    </li>}
     noOptionsText="کاربری پیدا نشد" renderInput={(params) => <TextField {...params} label={label} />} />;
 }
 

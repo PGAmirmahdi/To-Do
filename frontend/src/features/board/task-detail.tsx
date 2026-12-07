@@ -1,40 +1,87 @@
-import { useState, type FormEvent } from 'react';
-import { Alert, Box, Button, Chip, CircularProgress, Dialog, DialogActions, DialogContent, DialogTitle, Divider, MenuItem, Stack, TextField, Typography } from '@mui/material';
-import AttachFileRounded from '@mui/icons-material/AttachFileRounded';
+import { useEffect, useState, type FormEvent } from 'react';
+import { Alert, Box, Chip, CircularProgress, Dialog, DialogContent, DialogTitle, Divider, Menu, MenuItem, Stack, TextField, Typography } from '@mui/material';
+import ArchiveOutlined from '@mui/icons-material/ArchiveOutlined';
+import CloseRounded from '@mui/icons-material/CloseRounded';
+import DeleteOutlineRounded from '@mui/icons-material/DeleteOutlineRounded';
+import DriveFileMoveOutlined from '@mui/icons-material/DriveFileMoveOutlined';
+import EditOutlined from '@mui/icons-material/EditOutlined';
+import MarkEmailReadOutlined from '@mui/icons-material/MarkEmailReadOutlined';
+import SaveRounded from '@mui/icons-material/SaveRounded';
+import UnarchiveOutlined from '@mui/icons-material/UnarchiveOutlined';
 
 import { Label } from 'src/components/label';
+import { UserAvatar } from 'src/components/user-avatar';
 import { api, post } from 'src/lib/api';
 import { errorMessage, faNumber, timeLabel } from 'src/lib/format';
+import type { BoardChange } from 'src/lib/use-live-board';
 import { useResource } from 'src/lib/use-resource';
 import { ConfirmDelete } from './board-dialogs';
 import { PersonPicker } from './person-picker';
-import { statusColors, statuses, type Person, type Task, type TaskBox } from './types';
+import { TaskAttachments } from './task-attachments';
+import { TaskDecisionActions, TaskDecisionEffect, TaskStatus, type DecisionFeedback, type Verdict } from './task-decision';
+import { TaskIconAction } from './task-icon-action';
+import type { Person, Task, TaskBox } from './types';
 
-type Props = { id: number; boxes: TaskBox[]; memberId: number; close: () => void; changed: () => void };
+type Props = {
+  id: number;
+  boxes: TaskBox[];
+  memberId: number;
+  close: () => void;
+  changed: () => void;
+  liveChange?: BoardChange;
+  feedback?: DecisionFeedback;
+  onResult: (card: Task, verdict: Verdict) => void;
+};
 
-export function TaskDetail({ id, boxes, memberId, close, changed }: Props) {
-  const { data, pending, error, refresh } = useResource<{ data: Task & { box: { title: string } } }>('task-board/cards/' + id);
-  const card = data?.data;
-  return <Dialog open onClose={close} fullWidth maxWidth="sm">
-    <DialogTitle>{card?.title ?? 'جزئیات وظیفه'}</DialogTitle>
+type DetailedTask = Task & { box: { title: string } };
+
+export function TaskDetail({ id, boxes, memberId, close, changed, liveChange, feedback, onResult }: Props) {
+  const { data, pending, error, refresh } = useResource<{ data: DetailedTask }>('task-board/cards/' + id, 15_000);
+  const [saved, setSaved] = useState<{ base: DetailedTask; task: DetailedTask }>();
+  const fetched = data?.data;
+  const card = saved?.base === fetched ? saved?.task : fetched;
+
+  useEffect(() => {
+    if (liveChange && (liveChange.card_id === id || liveChange.card_id === null)) refresh();
+  }, [liveChange, id, refresh]);
+
+  return <Dialog open onClose={close} fullWidth maxWidth="sm" aria-labelledby="task-detail-title"
+    slotProps={{ paper: { sx: { position: 'relative' } } }}>
+    {feedback?.cardId === id && feedback.source !== 'card' && <TaskDecisionEffect key={feedback.id} feedback={feedback} />}
+    <DialogTitle component="div" sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 1 }}>
+      <Typography id="task-detail-title" component="h2" variant="h6" sx={{ minWidth: 0, overflowWrap: 'anywhere' }}>
+        {card?.title ?? 'جزئیات وظیفه'}
+      </Typography>
+      <TaskIconAction label="بستن" onClick={close}><CloseRounded /></TaskIconAction>
+    </DialogTitle>
     {pending && <DialogContent><CircularProgress size={24} /></DialogContent>}
     {error && <DialogContent><Alert severity="error">{error}</Alert></DialogContent>}
     {card && <TaskDetailContents key={card.id} card={card} boxes={boxes} memberId={memberId} close={close}
-      changed={() => { changed(); refresh(); }} />}
+      changed={() => { changed(); refresh(); }}
+      onDecision={(updated, verdict) => {
+        if (fetched) setSaved({ base: fetched, task: { ...card, ...updated } });
+        if (verdict) onResult(updated, verdict);
+        changed();
+        refresh();
+      }} />}
   </Dialog>;
 }
 
-function TaskDetailContents({ card, boxes, memberId, close, changed }: Omit<Props, 'id'> & {
-  card: Task & { box: { title: string } };
+function TaskDetailContents({ card, boxes, memberId, close, changed, onDecision }: {
+  card: DetailedTask;
+  boxes: TaskBox[];
+  memberId: number;
+  close: () => void;
+  changed: () => void;
+  onDecision: (card: Task, verdict?: Verdict) => void;
 }) {
   const path = 'task-board/cards/' + card.id;
   const [editing, setEditing] = useState(false);
   const [title, setTitle] = useState(card.title);
   const [description, setDescription] = useState(card.description ?? '');
   const [people, setPeople] = useState<Person[]>(card.assignees);
-  const [decision, setDecision] = useState<'done' | 'canceled' | ''>('');
-  const [note, setNote] = useState('');
   const [remove, setRemove] = useState<number | 'task'>();
+  const [destinationMenu, setDestinationMenu] = useState<HTMLElement | null>(null);
   const [error, setError] = useState('');
   const [busy, setBusy] = useState(false);
   const box = boxes.find(({ id }) => id === card.box_id);
@@ -56,14 +103,43 @@ function TaskDetailContents({ card, boxes, memberId, close, changed }: Omit<Prop
     });
   }
 
+  function startEditing() {
+    setTitle(card.title);
+    setDescription(card.description ?? '');
+    setPeople(card.assignees);
+    setEditing(true);
+  }
+
   return <>
     <DialogContent>
       <Stack spacing={2}>
         {error && <Alert severity="error">{error}</Alert>}
         <Stack direction="row" sx={{ alignItems: 'center', gap: 1, flexWrap: 'wrap' }}>
-          <Label color={statusColors[card.status]}>{statuses[card.status]}</Label>
+          <TaskStatus status={card.status} />
           {card.is_archived && <Label color="default">آرشیوشده</Label>}
           <Typography variant="caption" color="text.secondary">{card.box.title} · وظیفه {faNumber.format(card.id)}</Typography>
+        </Stack>
+        <Stack direction="row" aria-label="اقدام‌های وظیفه" sx={{
+          flexWrap: 'wrap', gap: 0.65, alignItems: 'center', py: 0.7, px: 0.85, borderRadius: 1.5, bgcolor: 'background.neutral',
+        }}>
+          {card.can_edit && !editing && <TaskIconAction label="ویرایش" disabled={busy} onClick={startEditing}><EditOutlined fontSize="small" /></TaskIconAction>}
+          {card.can_reorder && destinations.length > 0 && <TaskIconAction label="انتقال به ستون" disabled={busy}
+            aria-haspopup="menu" aria-expanded={!!destinationMenu} onClick={(event) => setDestinationMenu(event.currentTarget)}>
+            <DriveFileMoveOutlined fontSize="small" />
+          </TaskIconAction>}
+          <Menu anchorEl={destinationMenu} open={!!destinationMenu} onClose={() => setDestinationMenu(null)}>
+            {destinations.map((destination) => <MenuItem key={destination.id} onClick={() => {
+              setDestinationMenu(null);
+              void run(() => post('task-board/cards/reorder', { cards: [{ id: card.id, box_id: destination.id, sort_order: 1 }] }));
+            }}>{destination.title}</MenuItem>)}
+          </Menu>
+          {card.can_archive && !card.is_archived && <TaskIconAction label="آرشیو" disabled={busy}
+            onClick={() => void run(() => post(path + '/archive'))}><ArchiveOutlined fontSize="small" /></TaskIconAction>}
+          {card.can_edit && card.is_archived && <TaskIconAction label="بازیابی" disabled={busy}
+            onClick={() => void run(() => post(path + '/restore'))}><UnarchiveOutlined fontSize="small" /></TaskIconAction>}
+          {card.can_edit && <TaskIconAction label="حذف وظیفه" disabled={busy} color="error" onClick={() => setRemove('task')}>
+            <DeleteOutlineRounded fontSize="small" />
+          </TaskIconAction>}
         </Stack>
         {editing ? <Stack component="form" spacing={2} onSubmit={save}>
           <TextField label="عنوان وظیفه" value={title} onChange={(event) => setTitle(event.target.value)} required autoFocus
@@ -71,79 +147,43 @@ function TaskDetailContents({ card, boxes, memberId, close, changed }: Omit<Prop
           <TextField label="توضیحات" value={description} onChange={(event) => setDescription(event.target.value)} multiline minRows={3}
             slotProps={{ htmlInput: { maxLength: 2000 } }} />
           <PersonPicker label="مسئولان" selected={people} onChange={setPeople} options={box?.members ?? card.assignees} />
-          <Stack direction="row" sx={{ gap: 1 }}><Button type="submit" variant="contained" disabled={busy}>ذخیره تغییرات</Button>
-            <Button onClick={() => setEditing(false)} disabled={busy}>انصراف</Button></Stack>
+          <Stack direction="row" sx={{ gap: 0.5 }}>
+            <TaskIconAction label="ذخیرهٔ تغییرات" type="submit" disabled={busy} color="primary"><SaveRounded fontSize="small" /></TaskIconAction>
+            <TaskIconAction label="انصراف از ویرایش" type="button" onClick={() => setEditing(false)} disabled={busy}><CloseRounded fontSize="small" /></TaskIconAction>
+          </Stack>
         </Stack> : <>
-          {card.description && <Typography variant="body2" sx={{ whiteSpace: 'pre-wrap' }}>{card.description}</Typography>}
+          {card.description && <Typography variant="body2" sx={{ whiteSpace: 'pre-wrap', overflowWrap: 'anywhere' }}>{card.description}</Typography>}
           <Stack direction="row" sx={{ gap: 1, flexWrap: 'wrap', alignItems: 'center' }}>
             <Typography variant="subtitle2">مسئولان</Typography>
-            {card.assignees.map((person) => <Chip key={person.id} size="small" label={person.name} />)}
-            {card.assignees.length === 0 && <Typography variant="body2" color="text.secondary">تعیین نشده</Typography>}
+            {card.assignees.map((person) => <Chip key={person.id} size="small" label={person.name}
+              avatar={<UserAvatar name={person.name} avatar_index={person.avatar_index} size={18} />} />)}
+            {!card.assignees.length && <Typography variant="body2" color="text.secondary">تعیین نشده</Typography>}
           </Stack>
           {card.creator && <Typography variant="caption" color="text.secondary">سازنده {card.creator.name} · {timeLabel.format(new Date(card.created_at))}</Typography>}
         </>}
         {card.decision_note && <Alert severity={card.decision_note.decision === 'done' ? 'success' : 'warning'}
-          action={!card.decision_note.is_read && <Button size="small" onClick={() => void run(() => post(path + '/decision-note/' + card.decision_note?.id + '/read'))}>خواندم</Button>}>
-          {card.decision_note.author_name && <strong>{card.decision_note.author_name} · </strong>}{card.decision_note.text}
+          action={!card.decision_note.is_read && <TaskIconAction label="علامت زدن یادداشت به‌عنوان خوانده‌شده" disabled={busy}
+            onClick={() => void run(() => post(path + '/decision-note/' + card.decision_note?.id + '/read'))}><MarkEmailReadOutlined fontSize="small" /></TaskIconAction>}>
+          <Box sx={{ whiteSpace: 'pre-wrap', overflowWrap: 'anywhere' }}>
+            {card.decision_note.author_name && <strong>{card.decision_note.author_name} · </strong>}{card.decision_note.text}
+          </Box>
         </Alert>}
-        {card.decided_by && card.decided_at && <Typography variant="caption" color="text.secondary">نتیجه توسط {card.decided_by.name} · {timeLabel.format(new Date(card.decided_at))}</Typography>}
-        {card.can_decide && card.status === 'pending' && <Stack spacing={1.5}>
-          <Stack direction="row" sx={{ gap: 1, flexWrap: 'wrap' }}>
-            <Button color="success" variant={decision === 'done' ? 'contained' : 'outlined'} onClick={() => setDecision('done')}>انجام‌شده</Button>
-            <Button color="error" variant={decision === 'canceled' ? 'contained' : 'outlined'} onClick={() => setDecision('canceled')}>لغوشده</Button>
-          </Stack>
-          {decision && <><TextField label="یادداشت نتیجه" multiline minRows={2} value={note} onChange={(event) => setNote(event.target.value)}
-            slotProps={{ htmlInput: { maxLength: 2000 } }} />
-            <Button sx={{ alignSelf: 'start' }} variant="contained" disabled={busy} onClick={() => void run(async () => {
-              await post(path + '/decision', { decision, note }); setDecision(''); setNote('');
-            })}>ثبت نتیجه</Button></>}
-        </Stack>}
-        {card.can_reorder && destinations.length > 0 && <TextField select label="انتقال به ستون" value="" disabled={busy} onChange={(event) => {
-          const destination = destinations.find(({ id }) => id === Number(event.target.value));
-          if (destination) void run(() => post('task-board/cards/reorder', { cards: [{ id: card.id, box_id: destination.id, sort_order: 1 }] }));
-        }}>
-          {destinations.map(({ id, title: name }) => <MenuItem key={id} value={id}>{name}</MenuItem>)}
-        </TextField>}
+        {card.decided_by && card.decided_at && <Typography variant="caption" color="text.secondary">
+          نتیجه توسط {card.decided_by.name} · {timeLabel.format(new Date(card.decided_at))}
+        </Typography>}
+        {(card.can_decide || card.can_edit_decision_note) && <TaskDecisionActions key={card.status} card={card} disabled={busy} onSaved={onDecision} />}
         <Divider />
-        <Stack spacing={1}>
-          <Typography variant="subtitle2">پیوست‌ها</Typography>
-          {card.attachments.length === 0 && <Typography variant="body2" color="text.secondary">پیوستی ثبت نشده است.</Typography>}
-          {card.attachments.map((file) => <Stack key={file.id} direction="row" sx={{ justifyContent: 'space-between', alignItems: 'center', gap: 1 }}>
-            <Button component="a" href={file.url} size="small" sx={{ overflowWrap: 'anywhere' }}>{file.name}</Button>
-            <Stack direction="row" sx={{ alignItems: 'center', gap: 1 }}>
-              <Typography variant="caption" color="text.secondary">{faNumber.format(Math.ceil(file.size / 1024))} کیلوبایت</Typography>
-              {card.can_edit && <Button color="error" size="small" onClick={() => setRemove(file.id)}>حذف</Button>}
-            </Stack>
-          </Stack>)}
-          {card.can_edit && <Button component="label" color="inherit" variant="outlined" disabled={busy} sx={{ alignSelf: 'start', gap: 1 }}>
-            <AttachFileRounded fontSize="small" />افزودن پیوست
-            <Box component="input" type="file" multiple sx={{ display: 'none' }} accept=".jpg,.jpeg,.png,.webp,.gif,.pdf,.doc,.docx,.xls,.xlsx,.csv,.txt,.zip,.rar"
-              onChange={(event) => {
-                const files = Array.from(event.target.files ?? []);
-                event.target.value = '';
-                if (files.length > 0) {
-                  const data = new FormData();
-                  files.forEach((file) => data.append('files[]', file));
-                  void run(() => post(path + '/attachments', data));
-                }
-              }} />
-          </Button>}
-        </Stack>
+        <TaskAttachments files={card.attachments} editable={card.can_edit} busy={busy} onRemove={setRemove} onUpload={(files) => {
+          const data = new FormData();
+          files.forEach((file) => data.append('files[]', file));
+          void run(() => post(path + '/attachments', data));
+        }} />
       </Stack>
     </DialogContent>
-    <DialogActions sx={{ flexWrap: 'wrap' }}>
-      <Button onClick={close}>بستن</Button>
-      {card.can_edit && !editing && <Button disabled={busy} onClick={() => {
-        setTitle(card.title); setDescription(card.description ?? ''); setPeople(card.assignees); setEditing(true);
-      }}>ویرایش</Button>}
-      {card.can_decide && card.status !== 'pending' && <Button disabled={busy} onClick={() => void run(() => post(path + '/reopen'))}>بازگشایی</Button>}
-      {card.can_archive && <Button disabled={busy} onClick={() => void run(() => post(path + '/archive'))}>آرشیو</Button>}
-      {card.can_edit && card.is_archived && <Button disabled={busy} onClick={() => void run(() => post(path + '/restore'))}>بازیابی</Button>}
-      {card.can_edit && <Button disabled={busy} color="error" onClick={() => setRemove('task')}>حذف وظیفه</Button>}
-    </DialogActions>
     {remove && <ConfirmDelete title={remove === 'task' ? 'حذف وظیفه' : 'حذف پیوست'} description="این مورد برای همیشه حذف می‌شود."
       close={() => setRemove(undefined)} remove={async () => {
         await api(remove === 'task' ? path : path + '/attachments/' + remove, { method: 'DELETE' });
+        setRemove(undefined);
         changed();
         if (remove === 'task') close();
       }} />}

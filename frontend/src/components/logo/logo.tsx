@@ -54,6 +54,6 @@ const LogoRoot = styled(Link)(() => ({
   flexShrink: 0,
   color: 'transparent',
   display: 'inline-flex',
-  '& img': { width: '100%', height: '100%' },
+  '& picture, & img': { width: '100%', height: '100%' },
   verticalAlign: 'middle',
 }));

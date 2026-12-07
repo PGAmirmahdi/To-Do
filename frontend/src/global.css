@@ -34,6 +34,9 @@ body,
   min-height: 100%;
   flex-direction: column;
 }
+:where(button, input, select, textarea) {
+  font-family: inherit;
+}
 img {
   max-width: 100%;
   vertical-align: middle;

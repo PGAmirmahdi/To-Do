@@ -2,8 +2,6 @@
 
 import { useState } from 'react';
 import Link from 'next/link';
-import AssignmentIndOutlined from '@mui/icons-material/AssignmentIndOutlined';
-import NotificationsNoneRounded from '@mui/icons-material/NotificationsNoneRounded';
 import { Alert, Button, Card, CircularProgress, Divider, Pagination, Stack, Typography } from '@mui/material';
 
 import { Label } from 'src/components/label';
@@ -11,11 +9,8 @@ import { api, post } from 'src/lib/api';
 import { errorMessage, timeLabel } from 'src/lib/format';
 import { useResource } from 'src/lib/use-resource';
 import type { Page } from 'src/features/access/types';
-
-type Notice = {
-  id: string; created_at: string; read_at: string | null;
-  data: { title: string; body: string; card_id?: number; type: string };
-};
+import { TaskAlertIcon } from './task-alert-dialog';
+import { noticeAlert, type Notice } from './task-alerts';
 
 export function NotificationsView() {
   const [page, setPage] = useState(1);
@@ -45,7 +40,7 @@ export function NotificationsView() {
     {data && <Card sx={{ p: 2.5 }}><Stack divider={<Divider />} spacing={2}>
       {data.data.length === 0 && <Typography color="text.secondary">هنوز اعلانی برای شما ثبت نشده است.</Typography>}
       {data.data.map((notice) => <Stack key={notice.id} direction="row" sx={{ alignItems: 'flex-start', gap: 1.5 }}>
-        {notice.data.type === 'admin_task_assigned' ? <AssignmentIndOutlined color="primary" /> : <NotificationsNoneRounded color="info" />}
+        <TaskAlertIcon kind={noticeAlert(notice).kind} />
         <Stack spacing={0.7} sx={{ flex: 1, minWidth: 0 }}>
           <Stack direction="row" sx={{ gap: 1, alignItems: 'center' }}>
             <Typography variant="subtitle2">{notice.data.title}</Typography>

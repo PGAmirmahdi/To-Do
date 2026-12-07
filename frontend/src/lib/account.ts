@@ -1,6 +1,7 @@
 export type Account = {
   id: number;
   name: string;
+  avatar_index: number | null;
   email: string | null;
   phone: string | null;
   roles: string[];
@@ -16,5 +17,15 @@ export const permissionNames: Record<string, string> = {
 };
 
 export const roleNames: Record<string, string> = {
-  'super-admin': 'مدیر اصلی', manager: 'مدیر', member: 'عضو تیم', viewer: 'مشاهده‌گر',
+  'super-admin': 'مدیر اصلی',
+  cto: 'مدیر فنی (CTO)',
+  manager: 'مدیر پروژه',
+  'product-manager': 'مدیر محصول',
+  'frontend-developer': 'برنامه‌نویس فرانت‌اند',
+  'backend-developer': 'برنامه‌نویس بک‌اند',
+  'fullstack-developer': 'برنامه‌نویس فول‌استک',
+  'qa-engineer': 'کارشناس تضمین کیفیت',
+  'product-designer': 'طراح محصول',
+  member: 'عضو تیم',
+  viewer: 'مشاهده‌گر',
 };

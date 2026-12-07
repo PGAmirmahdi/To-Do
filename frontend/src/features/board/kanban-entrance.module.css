@@ -1,0 +1,31 @@
+.grid[data-entering] [data-box-id] {
+  --column-delay: calc(var(--column-index) * 55ms);
+  animation: reveal 270ms ease-out var(--column-delay) backwards;
+}
+
+.grid[data-entering] [data-card-id] {
+  --card-delay: calc(var(--column-delay) + 60ms + var(--card-index) * 38ms);
+  animation: reveal 240ms ease-out var(--card-delay) backwards;
+}
+
+.grid[data-entering] .cardBody {
+  animation: rise 250ms ease-out var(--card-delay) backwards;
+}
+
+@keyframes reveal {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+
+@keyframes rise {
+  from { transform: translateY(7px); }
+  to { transform: translateY(0); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .grid[data-entering] [data-box-id],
+  .grid[data-entering] [data-card-id],
+  .grid[data-entering] .cardBody {
+    animation: none;
+  }
+}

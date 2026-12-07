@@ -73,13 +73,14 @@ class TaskBoardPresenter
             'can_archive' => $this->policy->moveCard($actor, $card),
             'can_reorder' => $this->policy->moveCard($actor, $card),
             'can_decide' => $this->policy->decide($actor, $card),
+            'can_edit_decision_note' => $this->policy->editDecisionNote($actor, $card),
             'created_at' => $card->created_at?->toISOString(), 'updated_at' => $card->updated_at?->toISOString(),
         ];
     }
 
     public static function person(?User $user): ?array
     {
-        return $user ? ['id' => $user->id, 'name' => $user->name] : null;
+        return $user ? ['id' => $user->id, 'name' => $user->name, 'avatar_index' => $user->avatar_index] : null;
     }
 
     private function attachment(AdminTaskCardAttachment $attachment): array

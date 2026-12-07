@@ -189,7 +189,7 @@ export function SignIn() {
   return <div className="auth-layout">
     <div className={styles.flow + ' auth-form-side'}>
       <main className="auth-form">
-        <div className="auth-mark"><BrandMark alt="TD" size={104} animated={checking || busy || !!signedIn} /></div>
+        <div className="auth-mark"><BrandMark alt="TD" size={104} loading={checking} /></div>
         {checking ? <section className={styles.sessionCheck} role="status"><h1>در حال بررسی ورود…</h1></section> : <>
           <LoginTimeline labels={labels} current={signedIn ? labels.length : step} />
           <h1 className={styles.heading}>{signedIn ? 'ورود انجام شد' : titles[stage]}</h1>

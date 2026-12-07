@@ -2,6 +2,10 @@
 
 return [
     'frontend_url' => env('FRONTEND_URL', 'http://localhost:3000'),
+    'demo' => [
+        'owner_password' => env('TD_TEAM_OWNER_PASSWORD'),
+        'team_password' => env('TD_TEAM_DEMO_PASSWORD'),
+    ],
     'local_otp' => env('PANEL_LOCAL_OTP', false),
     'sms' => [
         'driver' => env('SMS_DRIVER', 'melipayamak'),
